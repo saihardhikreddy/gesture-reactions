@@ -203,6 +203,36 @@ def test_model_download_has_a_timeout(tmp_path, monkeypatch):
     assert open(dest, "rb").read() == b"model bytes"
 
 
+def test_model_download_cut_off_by_the_server_is_not_kept(tmp_path):
+    # The server promises 1000 bytes, sends 300 and closes. urllib returns the 300 without
+    # an error, which used to be saved as the model and broke every later run.
+    import http.server
+    import threading
+
+    class Truncating(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Length", "1000")
+            self.end_headers()
+            self.wfile.write(b"x" * 300)
+            self.close_connection = True
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Truncating)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/model"
+        path = str(tmp_path / "hand_landmarker.task")
+        with pytest.raises(OSError, match="cut off after 300 of 1000 bytes"):
+            ensure_model(path, url)
+        assert os.listdir(tmp_path) == []
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_stalled_model_download_explains_what_to_do(tmp_path, monkeypatch):
     import gesture_reactions
 

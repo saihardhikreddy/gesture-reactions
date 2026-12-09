@@ -75,9 +75,17 @@ HAND_CONNECTIONS = [
 def download(url: str, dest: str, timeout: float = DOWNLOAD_TIMEOUT) -> None:
     """Save url to dest. urlretrieve() has no timeout, so a connection that stalled on the first
     run (captive Wi-Fi, a flaky proxy) sat at "Downloading..." forever instead of failing with
-    require_model()'s message. A stall now raises TimeoutError, an OSError, after `timeout`."""
+    require_model()'s message. A stall now raises TimeoutError, an OSError, after `timeout`.
+
+    A connection the server closes early does not raise on its own: urllib just returns fewer
+    bytes. So the size is checked against Content-Length, and a short file raises OSError
+    instead of being saved as a broken model that fails on every later run."""
     with urllib.request.urlopen(url, timeout=timeout) as response, open(dest, "wb") as out:
         shutil.copyfileobj(response, out)
+        headers = getattr(response, "headers", None)
+        expected = headers.get("Content-Length") if headers is not None else None
+        if expected is not None and expected.isdigit() and out.tell() != int(expected):
+            raise OSError(f"download cut off after {out.tell()} of {expected} bytes")
 
 
 def ensure_model(path: str = MODEL_PATH, url: str = MODEL_URL) -> str:

@@ -16,6 +16,7 @@ Fixes since 2026-11-09:
 - Closing the preview window with its X button now quits, like `q`. It used to reopen on the next frame. With `--whatsapp --no-preview`, closing the output window quits.
 - A video file passed with `--camera` (for testing) now plays at its own frame rate when there is no virtual camera. It used to play as fast as the PC could decode it, so gestures had to be held for several seconds of video.
 - A first-run model download on a connection that stalls (captive Wi-Fi, a flaky proxy) now gives up after 30 seconds of silence with the usual "download it yourself" message. It used to sit at "Downloading hand tracking model" forever.
+- A first-run model download that the server cuts off partway is no longer saved as the model. It used to be kept, so every later run failed to load the hand tracker until the file was deleted by hand. It now gives the usual "download it yourself" message and the next run tries again.
 
 ## 2026-11-09
 
