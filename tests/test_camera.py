@@ -338,3 +338,53 @@ def test_video_files_play_at_their_own_frame_rate():
     t[0] += 0.01
     pacer.wait()
     assert slept[-1] == pytest.approx(0.03)
+
+
+def test_list_cameras_reports_each_index_and_backend(fake_windows_camera, capsys):
+    g = fake_windows_camera
+    # The fake ignores the index, so every index gets the same feeds: msmf black, dshow a picture.
+    FakeVideoCapture.feeds = {g.cv2.CAP_MSMF: [frame(0)] * 50, g.cv2.CAP_DSHOW: [frame(100)] * 5}
+    g.list_cameras(1280, 720, 30, max_index=1)
+    rows = [line.split() for line in capsys.readouterr().out.splitlines()[1:-1]]
+    assert rows == [
+        ["0", "msmf", "128x72,", "BLACK", "frames"],
+        ["0", "dshow", "128x72,", "picture", "OK"],
+        ["1", "msmf", "128x72,", "BLACK", "frames"],
+        ["1", "dshow", "128x72,", "picture", "OK"],
+    ]
+
+
+def test_list_cameras_says_which_indexes_have_nothing(fake_windows_camera, capsys):
+    g = fake_windows_camera
+    FakeVideoCapture.feeds = {g.cv2.CAP_DSHOW: []}  # msmf can't open; dshow opens but sends nothing
+    g.list_cameras(1280, 720, 30, backend="auto", max_index=0)
+    out = capsys.readouterr().out
+    assert "0  msmf     not found" in out
+    assert "0  dshow    opens, but no frames" in out
+
+
+def test_open_camera_plays_a_video_file(tmp_path):
+    import cv2
+    import gesture_reactions
+
+    path = str(tmp_path / "clip.avi")
+    writer = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"MJPG"), 15, (64, 48))
+    if not writer.isOpened():
+        pytest.skip("this OpenCV build can't write MJPG")
+    for _ in range(3):
+        writer.write(frame(200, 48, 64))
+    writer.release()
+    cap, first = gesture_reactions.open_camera(path, 1280, 720, 30)
+    try:
+        assert first.shape[:2] == (48, 64) and not is_black(first)
+    finally:
+        cap.release()
+
+
+def test_open_camera_missing_video_file_exits_with_its_name(tmp_path):
+    import gesture_reactions
+
+    missing = str(tmp_path / "nope.mp4")
+    with pytest.raises(SystemExit) as exc:
+        gesture_reactions.open_camera(missing, 1280, 720, 30)
+    assert "nope.mp4" in str(exc.value)
