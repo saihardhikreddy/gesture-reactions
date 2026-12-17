@@ -196,9 +196,18 @@ def try_backend(index: int, api: int, width: int, height: int, fps: int, seconds
     return cap, warm_up(cap, seconds)
 
 
+def camera_index(source: str) -> int | None:
+    """The webcam index in a --camera value, or None for a video file path. Spaces around the
+    number (" 1" from a .bat file) are ignored, and only ASCII digits count: "²" passes
+    str.isdigit() but int() can't read it, so it used to crash instead of being tried as a file."""
+    text = source.strip()
+    return int(text) if text.isascii() and text.isdigit() else None
+
+
 def open_camera(source: str, width: int, height: int, fps: int, backend: str = "auto"):
     """Returns (cap, first frame). Numeric sources try each backend until one gives a picture."""
-    if not source.isdigit():
+    index = camera_index(source)
+    if index is None:
         cap = cv2.VideoCapture(source)  # a video file, handy for testing
         if not cap.isOpened():
             sys.exit(f"Could not open video '{source}'.")
@@ -209,7 +218,7 @@ def open_camera(source: str, width: int, height: int, fps: int, backend: str = "
 
     black_backend = None
     for name, api in backend_order(backend):
-        cap, frame = try_backend(int(source), api, width, height, fps)
+        cap, frame = try_backend(index, api, width, height, fps)
         if cap is None:
             print(f"Camera {source} ({name}): could not open.")
             continue
@@ -227,7 +236,7 @@ def open_camera(source: str, width: int, height: int, fps: int, backend: str = "
         sys.exit(f"Could not open camera {source}. Close other apps using it, "
                  "or run with --list-cameras to see which index is your webcam.")
     name, api = black_backend
-    cap, frame = try_backend(int(source), api, width, height, fps, seconds=0.2)
+    cap, frame = try_backend(index, api, width, height, fps, seconds=0.2)
     if cap is None or frame is None:
         sys.exit(f"Could not reopen camera {source}.")
     print(f"Camera {source}: using {name} backend, but it only gives BLACK frames.\n"
@@ -366,7 +375,7 @@ def main():
 
     require_model()
     cap, frame = open_camera(args.camera, args.width, args.height, args.fps, args.backend)
-    is_webcam = args.camera.isdigit()
+    is_webcam = camera_index(args.camera) is not None
     h, w = frame.shape[:2]
     print(f"Camera: {w}x{h}")
     if args.whatsapp:

@@ -388,3 +388,20 @@ def test_open_camera_missing_video_file_exits_with_its_name(tmp_path):
     with pytest.raises(SystemExit) as exc:
         gesture_reactions.open_camera(missing, 1280, 720, 30)
     assert "nope.mp4" in str(exc.value)
+
+
+def test_camera_index_ignores_spaces_and_non_ascii_digits():
+    from gesture_reactions import camera_index
+
+    assert camera_index("0") == 0
+    assert camera_index(" 1 ") == 1
+    assert camera_index("clip.mp4") is None
+    assert camera_index("²") is None  # str.isdigit() is True, int() would raise
+    assert camera_index("") is None
+
+
+def test_open_camera_accepts_an_index_with_spaces(fake_windows_camera):
+    g = fake_windows_camera
+    FakeVideoCapture.feeds = {g.cv2.CAP_MSMF: [frame(100)] * 5}
+    cap, _ = g.open_camera(" 0 ", 1280, 720, 30)
+    assert cap.api == g.cv2.CAP_MSMF
