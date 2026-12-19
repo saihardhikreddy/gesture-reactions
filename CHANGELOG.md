@@ -17,6 +17,7 @@ Fixes since 2026-11-09:
 - A video file passed with `--camera` (for testing) now plays at its own frame rate when there is no virtual camera. It used to play as fast as the PC could decode it, so gestures had to be held for several seconds of video.
 - A first-run model download on a connection that stalls (captive Wi-Fi, a flaky proxy) now gives up after 30 seconds of silence with the usual "download it yourself" message. It used to sit at "Downloading hand tracking model" forever.
 - A first-run model download that the server cuts off partway is no longer saved as the model. It used to be kept, so every later run failed to load the hand tracker until the file was deleted by hand. It now gives the usual "download it yourself" message and the next run tries again.
+- `--camera " 1"` (spaces around the number, easy to get from a `.bat` file) now opens webcam 1. It used to be taken as a video file name and fail with "Could not open video". A non-ASCII digit such as `²` is now refused with that message instead of crashing.
 
 ## 2026-11-09
 
