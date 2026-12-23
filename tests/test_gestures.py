@@ -214,6 +214,17 @@ def test_trigger_reset_needs_a_fresh_hold():
     assert fired.index("peace") >= 10
 
 
+
+def test_trigger_needs_a_fresh_hold_after_a_camera_stall():
+    # One frame of the gesture, then no frames for 5 s (camera hiccup), then the gesture again:
+    # the stale frame must not count towards the hold.
+    trig = ReactionTrigger(hold_seconds=0.45)
+    assert trig.update("thumbs_up", 0.0) is None
+    assert trig.update("thumbs_up", 5.0) is None
+    fired = [trig.update("thumbs_up", 5 + t / 30) for t in range(1, 30)]
+    assert fired.count("thumbs_up") == 1
+    assert fired.index("thumbs_up") >= 9
+
 if __name__ == "__main__":
     import sys
     failed = 0

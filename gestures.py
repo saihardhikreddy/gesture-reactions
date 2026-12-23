@@ -240,6 +240,11 @@ class ReactionTrigger:
         self._history.clear()
 
     def update(self, reaction: str | None, now: float) -> str | None:
+        # After a long gap with no frames (the camera stalled, or the loop was blocked), the
+        # last frame before it is stale: kept, it let a single fresh frame complete the "hold"
+        # and fire at once. A gap this long is far slower than any usable frame rate.
+        if self._history and now - self._history[-1][0] > max(1.0, 2 * self.hold_seconds):
+            self._history.clear()
         self._history.append((now, reaction))
         # Drop frames that are older than the window, but keep the last one
         # before it: at a low frame rate (3 fps or less with the default hold)
