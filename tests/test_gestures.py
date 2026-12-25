@@ -239,6 +239,26 @@ if __name__ == "__main__":
     sys.exit(1 if failed else 0)
 
 
+def test_mediapipe_landmark_objects_classify_like_tuples():
+    # The app passes MediaPipe NormalizedLandmark objects (.x/.y/.z), the other tests pass
+    # tuples; both must give the same answers, for one hand and for two-hand reactions.
+    from types import SimpleNamespace
+
+    def as_landmarks(hand):
+        return [SimpleNamespace(x=x, y=y, z=z) for x, y, z in hand]
+
+    cases = [
+        [make_hand(thumb=True, angle=UP)],
+        [make_hand(thumb=True, angle=DOWN)],
+        [make_hand("im")],
+        [make_hand(thumb=True, angle=DOWN, mirror=True, cx=0.3), make_hand(thumb=True, angle=UP, cx=0.7)],  # fireworks
+    ]
+    for hands in cases:
+        assert classify_frame([as_landmarks(h) for h in hands]) == classify_frame(hands)
+        assert classify_frame([as_landmarks(h) for h in hands]) is not None
+    assert classify_hand(as_landmarks(make_hand("ip"))) == ROCK
+
+
 def test_all_reactions_registry_validity():
     """Verify that all macOS-style reaction triggers are unique and non-empty."""
     assert len(ALL_REACTIONS) == 8
