@@ -149,3 +149,10 @@ def test_svg_path_flattening():
     square = effects.svg_path_polygons("M1 1h2v2H1z")
     assert np.allclose(square[0], [(1, 1), (3, 1), (3, 3), (1, 3)])
     assert math.isclose(effects.svg_path_polygons("m0 0l1 1")[0][-1][0], 1.0)
+
+
+def test_svg_subpath_after_close_starts_at_the_closed_start_point():
+    # "z" then "l" (no "m"): the second triangle starts back at (1, 1), as SVG renders it
+    polys = effects.svg_path_polygons("M1 1h2v2zl-1 1h1z")
+    assert len(polys) == 2
+    assert np.allclose(polys[1], [(1, 1), (0, 2), (1, 2)])

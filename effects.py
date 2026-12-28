@@ -526,6 +526,10 @@ def svg_path_polygons(d: str, steps=10) -> list[np.ndarray]:
                 continue
         rel = cmd.islower()
         c = cmd.upper()
+        if not cur and c != "M":
+            # A drawing command straight after Z starts a new subpath at the closed one's start
+            # point (SVG spec); without it that point was missing from the next polygon.
+            cur = [(x, y)]
         ox, oy = (x, y) if rel else (0.0, 0.0)
         if c == "M":
             if cur:
