@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 
 from gestures import (
+    ALL_REACTIONS,
     REACTION_BALLOONS,
     REACTION_CONFETTI,
     REACTION_FIREWORKS,
@@ -1236,7 +1237,9 @@ class HeartsEffect(Effect):
 
 
 def make_effect(name: str, w: int, h: int, seed: int | None = None) -> Effect:
-    return {
+    """Build the effect for a reaction name. An unknown name raises ValueError naming the
+    valid ones (it used to be a bare KeyError with just the bad name)."""
+    builders = {
         REACTION_THUMBS_UP: lambda: ThumbEffect(w, h, up=True, seed=seed),
         REACTION_THUMBS_DOWN: lambda: ThumbEffect(w, h, up=False, seed=seed),
         REACTION_FIREWORKS: lambda: FireworksEffect(w, h, seed=seed),
@@ -1245,7 +1248,10 @@ def make_effect(name: str, w: int, h: int, seed: int | None = None) -> Effect:
         REACTION_CONFETTI: lambda: ConfettiEffect(w, h, seed=seed),
         REACTION_LASERS: lambda: LasersEffect(w, h, seed=seed),
         REACTION_HEARTS: lambda: HeartsEffect(w, h, seed=seed),
-    }[name]()
+    }
+    if name not in builders:
+        raise ValueError(f"unknown reaction {name!r}; expected one of: {', '.join(ALL_REACTIONS)}")
+    return builders[name]()
 
 
 class EffectPlayer:
@@ -1256,8 +1262,7 @@ class EffectPlayer:
 
     def preload(self, w: int, h: int):
         """Build every effect's sprites now, so the first reaction doesn't stutter."""
-        for name in (REACTION_THUMBS_UP, REACTION_THUMBS_DOWN, REACTION_FIREWORKS, REACTION_RAIN,
-                     REACTION_BALLOONS, REACTION_CONFETTI, REACTION_LASERS, REACTION_HEARTS):
+        for name in ALL_REACTIONS:
             # Draw one frame too, so OpenCV's code paths are warm before the first real one.
             fx = make_effect(name, w, h)
             fx.update(0.5)

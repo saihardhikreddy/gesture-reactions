@@ -98,6 +98,15 @@ def test_repeated_trigger_does_not_stack_copies():
     assert player.trigger("hearts", W, H)
 
 
+def test_unknown_reaction_names_the_valid_ones():
+    with pytest.raises(ValueError, match="unknown reaction 'party'.*thumbs_up.*hearts"):
+        make_effect("party", W, H)
+    player = EffectPlayer()
+    with pytest.raises(ValueError):
+        player.trigger("party", W, H)
+    assert not player.busy
+
+
 def test_blit_clips_at_every_edge():
     sprite = effects.heart_sprite(60)
     for cx, cy in [(-20, -20), (W + 20, H + 20), (-500, 50), (W / 2, H + 500), (W / 2, H / 2)]:
