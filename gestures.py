@@ -234,6 +234,16 @@ class ReactionTrigger:
     _history: deque = field(default_factory=deque)
     _last_fire: float = -1e9
 
+    def __post_init__(self) -> None:
+        # Bad settings used to be accepted and fail quietly: agreement above 1 (or a hold of
+        # 0 or nan) never fired, agreement 0 fired on a single stray frame.
+        if not (math.isfinite(self.hold_seconds) and self.hold_seconds > 0):
+            raise ValueError(f"hold_seconds must be above 0, got {self.hold_seconds}")
+        if not (math.isfinite(self.cooldown_seconds) and self.cooldown_seconds >= 0):
+            raise ValueError(f"cooldown_seconds must be 0 or more, got {self.cooldown_seconds}")
+        if not (0 < self.agreement <= 1):
+            raise ValueError(f"agreement must be above 0 and at most 1, got {self.agreement}")
+
     def reset(self) -> None:
         """Forget the frames seen so far (e.g. after detection was paused), so a
         gesture has to be held for the full window again before it fires."""

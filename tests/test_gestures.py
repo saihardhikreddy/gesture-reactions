@@ -265,3 +265,14 @@ def test_all_reactions_registry_validity():
     assert len(ALL_REACTIONS) == len(set(ALL_REACTIONS))
     for r in ALL_REACTIONS:
         assert isinstance(r, str) and len(r) > 0
+
+
+def test_trigger_refuses_settings_that_could_never_fire():
+    import math as _m
+    import pytest
+    for bad in (dict(hold_seconds=0), dict(hold_seconds=-1), dict(hold_seconds=_m.nan),
+                dict(cooldown_seconds=-0.5), dict(cooldown_seconds=_m.inf),
+                dict(agreement=0), dict(agreement=1.5), dict(agreement=_m.nan)):
+        with pytest.raises(ValueError):
+            ReactionTrigger(**bad)
+    ReactionTrigger(cooldown_seconds=0, agreement=1.0)  # edges are fine
